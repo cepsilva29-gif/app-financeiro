@@ -1,0 +1,65 @@
+{
+  "name": "financeiro - keepalive supabase",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 3,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "0b6f2c1e-6a4d-4f3e-9c55-1f7d2a8e9b01",
+      "name": "A Cada 3 Dias",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "empresas",
+        "limit": 1
+      },
+      "id": "5d1e8a3b-2c7f-4b9a-8e61-3a9c4d7f2e02",
+      "name": "Consultar Empresas (Supabase)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        40,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "aYsNFdB5mXwMqYVO",
+          "name": "Supabase - app_financeiro"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "A Cada 3 Dias": {
+      "main": [
+        [
+          {
+            "node": "Consultar Empresas (Supabase)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  }
+}

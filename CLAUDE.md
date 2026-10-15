@@ -44,6 +44,13 @@ owner. Keep new docs and UI copy in Portuguese too.
   `.env` (`api n8n:`) **expires** (the 2026-09-15 one died 2026-10-15; the current one expires
   2027-01-13) — a `401 unauthorized` from `/api/v1/*` likely means it expired, decode its JWT
   `exp` to check. (3) Create workflows respond `201`, not `200`.
+- **Keepalive against free-plan pausing** (2026-10-15): `19-keepalive-supabase` (n8n id
+  `LDT5t5F42iaZyvpP`, active) — Schedule Trigger every 3 days at 09:00 São Paulo → one Supabase
+  `getAll empresas limit 1` through the usual `Supabase - app_financeiro` credential. No webhook,
+  no auth prefix, output unused; it exists only so the project never goes 7 days without activity.
+  Its Supabase node was verified via a temporary webhook-triggered copy (returned the `demo` row),
+  then the copy was deleted. If the project ever gets paused again anyway, check this workflow's
+  executions in n8n first.
 - **Supabase migrated to a new project** (2026-09-28): `cecbbafjgfqmqkbhnbhg` ("Contrrole
   Financeiro", sa-east-1, under a different Supabase account than before — hence the new `token:`
   in `.env`). The original project `vussdcsiqtsvzdicfrez` had been **deleted** (its hostname no
