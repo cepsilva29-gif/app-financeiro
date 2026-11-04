@@ -27,6 +27,14 @@ owner. Keep new docs and UI copy in Portuguese too.
 
 ## Status
 
+- **Supabase moved again** (2026-11-04): now project `zzykcphkqgrpwdibwlov` ("Aplicativo
+  Financeiro", sa-east-1, org `cwxmuhjqkcpmenyzoikp`, yet another Supabase account — new `token:`
+  and `SUPABASE_*` lines in `.env`). The previous project `bbmrjuwzjbcdrovvmkvb` no longer
+  resolves in DNS, so again **no data was migrated** — fresh `supabase/schema.sql` (only the `demo`
+  seed; `demo`'s `access_token` is new). Same switch: one `PATCH` of the n8n credential `Supabase -
+  app_financeiro` (host + the new-style `sb_secret_...` key in the `serviceRole` field — works with
+  the n8n Supabase node). Verified: empresa-info, listar-contas, 401 on bad token, criar-transacao,
+  resumo-periodo, excluir-transacao (test row deleted).
 - **Supabase recreated again** (2026-10-15): now project `bbmrjuwzjbcdrovvmkvb` ("Controle
   financeiro", sa-east-1, same org `omwjmnghyaijlairsldi`). The 2026-09-28 project
   `cecbbafjgfqmqkbhnbhg` was **paused by Supabase for inactivity** (free plan) and Supabase
@@ -62,7 +70,7 @@ owner. Keep new docs and UI copy in Portuguese too.
   signup incl. `token_matriz`, admin onboarding, Hotmart dedup + deactivation → 401, frontend in a
   real browser), then all test rows deleted by explicit id. Everything below that mentions
   "verified" predates this migration unless it says otherwise.
-- **Fase 1 — done.** Schema live in Supabase project `bbmrjuwzjbcdrovvmkvb` (`supabase/schema.sql`):
+- **Fase 1 — done.** Schema live in Supabase project `zzykcphkqgrpwdibwlov` (`supabase/schema.sql`):
   `empresas`, `categorias`, `contas`, `transacoes`, RLS enabled on all four, seed empresa `demo`
   (1 conta, 3 categorias, no transações — safe to query/extend, not safe to assume empty).
 - **Fase 2 — done.** All 6 core workflows from the plan, plus 4 read-only ones added during Fase 3
@@ -936,7 +944,7 @@ collisions:
 - **Workflow names** in the n8n UI are prefixed `financeiro - ...`.
 - **Supabase credential** is a dedicated one named `Supabase - app_financeiro` (n8n credential id
   `aYsNFdB5mXwMqYVO`), pointed at this project's own Supabase project
-  (`bbmrjuwzjbcdrovvmkvb.supabase.co`) via its `service_role` key. **Do not** reuse the credentials
+  (`zzykcphkqgrpwdibwlov.supabase.co`) via its `service_role` key. **Do not** reuse the credentials
   named `Supabase account` / `Supabase account 2` on this n8n instance — those belong to other
   projects' Supabase databases (confirmed by testing: reusing the wrong one is a real cross-project
   data leak, not just a naming mixup).
@@ -1011,7 +1019,7 @@ of the outer `workpace` repo — same pattern `App_Agendamento` already uses, se
   expected, without real values.
 - **Applying schema changes**: there's no local Postgres/CLI — `supabase/schema.sql` was applied to
   the live project via the Supabase Management API (`POST
-  /v1/projects/bbmrjuwzjbcdrovvmkvb/database/query`) using the `token:` (personal access token,
+  /v1/projects/zzykcphkqgrpwdibwlov/database/query`) using the `token:` (personal access token,
   `sbp_...`) in `.env`, not a direct psql connection (no DB password is stored there — the
   `postgresql://postgres:[YOUR-PASSWORD]@...` line is an unfilled placeholder). Future schema
   changes: write the migration SQL, run it the same way, and append it to `schema.sql` (or start a
