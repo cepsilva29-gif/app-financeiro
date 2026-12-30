@@ -1,0 +1,58 @@
+{
+  "name": "financeiro - alerta de falha",
+  "settings": {},
+  "nodes": [
+    {
+      "id": "e",
+      "name": "Falha em Workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "m",
+      "name": "Enviar Alerta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "1wGIJB3O2aPKsiOi",
+          "name": "Resend - app_financeiro"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ from: 'app_financeiro <financeiro@engenhariadedadosn8n.shop>', to: ['SEU_EMAIL_AQUI'], subject: 'FALHA: ' + ($json.workflow?.name || 'workflow'), text: 'O workflow \"' + ($json.workflow?.name || '?') + '\" falhou.\\n\\nEtapa: ' + ($json.execution?.lastNodeExecuted || '?') + '\\nErro: ' + ($json.execution?.error?.message || $json.trigger?.error?.message || '?') + '\\n\\nVer no n8n: ' + ($json.execution?.url || 'https://n8n.engenhariadedadosn8n.shop') }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Falha em Workflow": {
+      "main": [
+        [
+          {
+            "node": "Enviar Alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

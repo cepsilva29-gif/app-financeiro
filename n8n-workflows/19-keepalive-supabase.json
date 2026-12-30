@@ -59,7 +59,8 @@
     }
   },
   "settings": {
+    "timezone": "America/Sao_Paulo",
     "executionOrder": "v1",
-    "timezone": "America/Sao_Paulo"
+    "errorWorkflow": "shK6bF5Kuty2Zug9"
   }
 }

@@ -62,10 +62,11 @@ alter table contas      enable row level security;
 alter table transacoes  enable row level security;
 
 -- Seed: empresa de teste para desenvolver os workflows contra dados reais.
--- access_token abaixo e so pra essa empresa demo (sem dado real por tras) — nunca reusar um
--- token fixo desses pra uma empresa de verdade; gerar aleatorio no onboarding real (Fase 5).
+-- access_token e aleatorio de proposito: este repo e publico, e um token fixo aqui ja acabou
+-- protegendo uma empresa real (trocado em 2026-12-30). Pra ver o gerado:
+-- select access_token from empresas where slug = 'demo';
 insert into empresas (slug, access_token, nome, email, timezone, moeda)
-values ('demo', 'fin_5f31c80a2b2e1fe83d45ff5b0d4690f5adcb46d02d0846f7', 'Empresa Demo', 'demo@example.com', 'America/Sao_Paulo', 'BRL');
+values ('demo', 'fin_' || replace(gen_random_uuid()::text, '-', ''), 'Empresa Demo', 'demo@example.com', 'America/Sao_Paulo', 'BRL');
 
 insert into categorias (empresa_id, nome, tipo)
 select id, 'Vendas', 'receita' from empresas where slug = 'demo'

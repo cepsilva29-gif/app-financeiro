@@ -27,6 +27,29 @@ owner. Keep new docs and UI copy in Portuguese too.
 
 ## Status
 
+- **Database moved off Supabase to our own Postgres** (2026-12-30) — supersedes every "Supabase
+  project" reference below. Easypanel project `app_financeiro`: service `db` (Postgres 17, no
+  exposed port) and service `api` (PostgREST behind nginx at `/rest/v1`, no domain; see
+  `infra/postgrest/`, the deployed Dockerfile is an inline equivalent that also has psql for
+  one-off bootstrap/load). The n8n credential `Supabase - app_financeiro` (`aYsNFdB5mXwMqYVO`)
+  now has host `http://app_financeiro_api:3000` and a self-signed `service_role` JWT; the n8n
+  Supabase nodes work unchanged. Secrets are in `.env` as `PG_APP_*`. Data was copied from
+  `zzykcphkqgrpwdibwlov` (paused, restored for the copy) with ids/tokens preserved, md5-verified
+  per table (`migracao_log`), and all webhook workflows were tested after the switch.
+  **Schema changes** can no longer use the Supabase Management API: run SQL inside the `db`
+  service, then `notify pgrst, 'reload schema'`. 
+  **Daily backup**: `20-backup-google-drive` (n8n id `NJgT8Urjv1HtEFfU`, active, 03:00 São Paulo)
+  writes a data-only `.sql` to the Drive folder "Backups App Financeiro" (credential
+  `Google Drive account`, shared with other projects). Restore: apply `schema.sql`, truncate the
+  tables, then `psql -1 -f` the file (verified 2026-12-30: upload, download, restore, md5 per
+  table). No retention cleanup; the files contain access tokens. **Failure alert**:
+  `21-alerta-falha` (n8n id `shK6bF5Kuty2Zug9`, Error Trigger → Resend e-mail) is the
+  `errorWorkflow` of the backup and of `19-keepalive-supabase`; the real recipient is only in n8n
+  (the exported JSON has a placeholder because this repo is public). It can't fire if n8n itself is down.
+  **Token rotation**: the only empresa (`Matriz`, id 1) was using the seed token published in
+  `schema.sql`; rotated the same day (`MATRIZ_ACCESS_TOKEN` in `.env`), and the seed is now random.
+  Rollback only makes sense before new data is written: the old values are `SUPABASE_*` in `.env`.
+
 - **Supabase moved again** (2026-11-04): now project `zzykcphkqgrpwdibwlov` ("Aplicativo
   Financeiro", sa-east-1, org `cwxmuhjqkcpmenyzoikp`, yet another Supabase account — new `token:`
   and `SUPABASE_*` lines in `.env`). The previous project `bbmrjuwzjbcdrovvmkvb` no longer

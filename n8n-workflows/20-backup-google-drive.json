@@ -1,0 +1,304 @@
+{
+  "name": "financeiro - backup diario google drive",
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "errorWorkflow": "shK6bF5Kuty2Zug9"
+  },
+  "nodes": [
+    {
+      "id": "s",
+      "name": "Todo Dia 03h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 3 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "l0",
+      "name": "Ler hotmart_eventos",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "aYsNFdB5mXwMqYVO",
+          "name": "Supabase - app_financeiro"
+        }
+      },
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "hotmart_eventos",
+        "returnAll": true
+      }
+    },
+    {
+      "id": "l1",
+      "name": "Ler transferencias",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "aYsNFdB5mXwMqYVO",
+          "name": "Supabase - app_financeiro"
+        }
+      },
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "transferencias",
+        "returnAll": true
+      }
+    },
+    {
+      "id": "l2",
+      "name": "Ler transacoes",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "aYsNFdB5mXwMqYVO",
+          "name": "Supabase - app_financeiro"
+        }
+      },
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "transacoes",
+        "returnAll": true
+      }
+    },
+    {
+      "id": "l3",
+      "name": "Ler categorias",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "aYsNFdB5mXwMqYVO",
+          "name": "Supabase - app_financeiro"
+        }
+      },
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "categorias",
+        "returnAll": true
+      }
+    },
+    {
+      "id": "l4",
+      "name": "Ler contas",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "aYsNFdB5mXwMqYVO",
+          "name": "Supabase - app_financeiro"
+        }
+      },
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "contas",
+        "returnAll": true
+      }
+    },
+    {
+      "id": "l5",
+      "name": "Ler empresas",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "aYsNFdB5mXwMqYVO",
+          "name": "Supabase - app_financeiro"
+        }
+      },
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "empresas",
+        "returnAll": true
+      }
+    },
+    {
+      "id": "g",
+      "name": "Gerar Arquivo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const ordem = ['empresas','categorias','contas','transacoes','transferencias','hotmart_eventos'];\nconst linhas = {};\nlet sql = \"-- Backup app_financeiro \" + new Date().toISOString() + \"\\n-- Restaurar num banco com o schema.sql aplicado e as tabelas VAZIAS (sem a empresa demo):\\n--   psql -1 -v ON_ERROR_STOP=1 -f arquivo.sql\\nset timezone='UTC';\\n\";\nfor (const t of ordem) {\n  const r = $('Ler ' + t).all().map(i => i.json).filter(j => j.id != null).sort((x, y) => x.id - y.id);\n  if (new Set(r.map(x => x.id)).size !== r.length) throw new Error('ids repetidos na leitura de ' + t);\n  linhas[t] = r.length;\n  if (!r.length) continue;\n  const cols = Object.keys(r[0]).map(c => '\"' + c + '\"').join(',');\n  const json = JSON.stringify(r).replace(/'/g, \"''\");\n  sql += \"insert into \" + t + \" (\" + cols + \") overriding system value select \" + cols + \" from jsonb_populate_recordset(null::\" + t + \", '\" + json + \"'::jsonb);\\n\";\n  sql += \"select setval('\" + t + \"_id_seq', \" + r[r.length - 1].id + \", true);\\n\";\n}\nif (!linhas.empresas) throw new Error('nenhuma empresa lida: backup abortado');\nconst dia = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());\nconst fileName = 'app-financeiro-' + dia + '.sql';\nreturn [{ json: { fileName, linhas, bytes: Buffer.byteLength(sql) }, binary: { data: { data: Buffer.from(sql, 'utf8').toString('base64'), mimeType: 'application/sql', fileName } } }];"
+      }
+    },
+    {
+      "id": "d",
+      "name": "Enviar Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1760,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "p37dzqsZ2GD37CNi",
+          "name": "Google Drive account"
+        }
+      },
+      "parameters": {
+        "inputDataFieldName": "data",
+        "name": "={{ $json.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1OsIUZav3NH2fzVrkYBilSMmlWAs0Yopn"
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Todo Dia 03h": {
+      "main": [
+        [
+          {
+            "node": "Ler hotmart_eventos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler hotmart_eventos": {
+      "main": [
+        [
+          {
+            "node": "Ler transferencias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler transferencias": {
+      "main": [
+        [
+          {
+            "node": "Ler transacoes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler transacoes": {
+      "main": [
+        [
+          {
+            "node": "Ler categorias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler categorias": {
+      "main": [
+        [
+          {
+            "node": "Ler contas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler contas": {
+      "main": [
+        [
+          {
+            "node": "Ler empresas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler empresas": {
+      "main": [
+        [
+          {
+            "node": "Gerar Arquivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar Arquivo": {
+      "main": [
+        [
+          {
+            "node": "Enviar Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
