@@ -13,6 +13,7 @@
   .tab-panel.active { display: block; }
   select, input { color-scheme: dark; background: #071C24; color: #EAF6F5; border-color: #1B3D48; }
   input::placeholder { color: #5C7D84; }
+  .marca-destaque { background: linear-gradient(145deg, #14404A, #0B2730); border: 1px solid rgba(0,184,169,0.45); box-shadow: 0 0 24px rgba(0,184,169,0.22); }
   .marca-icone { filter: drop-shadow(0 0 6px rgba(0,184,169,0.65)); }
 </style>
 </head>
@@ -96,16 +97,18 @@
   <!-- Header -->
   <header class="flex items-center justify-between mb-6">
     <div>
-      <div class="flex items-center gap-3 mb-4">
-        <svg width="22" height="22" viewBox="0 0 48 48" class="flex-none marca-icone">
-          <rect x="4" y="28" width="9" height="16" rx="2.5" fill="#00B8A9"/>
-          <rect x="17" y="18" width="9" height="26" rx="2.5" fill="#00B8A9"/>
-          <rect x="30" y="8" width="9" height="36" rx="2.5" fill="#00B8A9"/>
-          <circle cx="34.5" cy="6" r="4.5" fill="#EAF6F5"/>
-        </svg>
-        <span class="text-sm font-bold text-[#EAF6F5]"><span class="text-[#7FA3AA] font-semibold">app_</span>financeiro</span>
+      <div class="flex items-center gap-4 mb-5">
+        <div class="marca-destaque flex-none flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl">
+          <svg viewBox="0 0 48 48" class="w-9 h-9 sm:w-10 sm:h-10 marca-icone" aria-hidden="true">
+            <rect x="4" y="28" width="9" height="16" rx="2.5" fill="#00B8A9"/>
+            <rect x="17" y="18" width="9" height="26" rx="2.5" fill="#00B8A9"/>
+            <rect x="30" y="8" width="9" height="36" rx="2.5" fill="#00B8A9"/>
+            <circle cx="34.5" cy="6" r="4.5" fill="#EAF6F5"/>
+          </svg>
+        </div>
+        <span class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-none text-[#EAF6F5]"><span class="text-[#00B8A9]">app_</span>financeiro</span>
       </div>
-      <h1 id="empresaNome" class="text-2xl font-bold text-[#EAF6F5]">Carregando...</h1>
+      <h1 id="empresaNome" class="text-lg sm:text-xl font-semibold text-[#EAF6F5]">Carregando...</h1>
       <p class="text-sm text-[#7FA3AA]">Controle de gastos e receitas — <span id="empresaSlug"></span></p>
       <div class="relative mt-1">
         <button id="botaoSeletorEmpresa" type="button" class="hidden text-sm border border-[#1B3D48] rounded-lg px-2 py-1 bg-[#0F2C36] hover:bg-[#173139]">Empresas ▾</button>
