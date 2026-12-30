@@ -880,6 +880,9 @@ Claude-in-Chrome screenshots before touching the real file or deploying.
   `carregarResumo()` (via `destruirGrafico()`) — Chart.js throws if you construct a new `Chart` on
   a `<canvas>` that already has one attached, which happens every time this tab is revisited or
   "Atualizar"/a filter change re-runs `carregarResumo()`.
+- **Category order and labels** (2026-12-30): category lists, the chart and the detail table all sort
+  with `compararNomeCategoria()` (numeric, chart-of-accounts order; unnumbered after, "—" last). The
+  chart axis shows only the number (`rotuloCurtoCategoria()`), the tooltip the full name.
 - **Colors reuse the existing palette + semantic conventions**, not new ones: `CORES.receita`
   (`#059669`, matches the existing `emerald` badges) and `CORES.despesa` (`#dc2626`, matches
   existing `red` badges) for anything receita/despesa-coded, `CORES.primaria` (`#1E3A2F`) for

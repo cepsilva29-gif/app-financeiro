@@ -24,7 +24,7 @@
 
     <!-- Entrar -->
     <div id="painelEntrar">
-      <div class="flex items-center gap-2.5 mb-1">
+      <div class="flex items-center gap-4 mb-3">
         <svg width="30" height="30" viewBox="0 0 48 48" class="flex-none marca-icone">
           <rect x="4" y="28" width="9" height="16" rx="2.5" fill="#00B8A9"/>
           <rect x="17" y="18" width="9" height="26" rx="2.5" fill="#00B8A9"/>
@@ -45,7 +45,7 @@
 
     <!-- Cadastrar empresa -->
     <div id="painelCadastro" class="hidden">
-      <div class="flex items-center gap-2.5 mb-1">
+      <div class="flex items-center gap-4 mb-3">
         <svg width="30" height="30" viewBox="0 0 48 48" class="flex-none marca-icone">
           <rect x="4" y="28" width="9" height="16" rx="2.5" fill="#00B8A9"/>
           <rect x="17" y="18" width="9" height="26" rx="2.5" fill="#00B8A9"/>
@@ -96,7 +96,7 @@
   <!-- Header -->
   <header class="flex items-center justify-between mb-6">
     <div>
-      <div class="flex items-center gap-2 mb-1.5">
+      <div class="flex items-center gap-3 mb-4">
         <svg width="22" height="22" viewBox="0 0 48 48" class="flex-none marca-icone">
           <rect x="4" y="28" width="9" height="16" rx="2.5" fill="#00B8A9"/>
           <rect x="17" y="18" width="9" height="26" rx="2.5" fill="#00B8A9"/>
@@ -604,14 +604,34 @@ document.addEventListener("click", (e) => {
   }
 });
 
+// Ordem do plano de contas: 1001, 1002, 2001... Nomes sem número vão para o fim, em ordem
+// alfabética, e "—" (lançamento sem categoria) fica por último.
+function compararNomeCategoria(a, b) {
+  if (a === "—" || b === "—") return (a === "—") - (b === "—");
+  return a.trim().localeCompare(b.trim(), "pt-BR", { numeric: true });
+}
+
+// Rótulo do gráfico: só o número da categoria ("2001"); sem número, o nome encurtado.
+function rotuloCurtoCategoria(nome) {
+  return nome.match(/^\s*(\d+)\s*-/)?.[1] || (nome.length > 18 ? nome.slice(0, 17).trimEnd() + "…" : nome);
+}
+// Quebra um texto longo em linhas (o tooltip do Chart.js não quebra sozinho e sairia cortado)
+function quebrarTexto(texto, max = 40) {
+  const linhas = [""];
+  for (const p of texto.split(" ")) {
+    if (linhas.at(-1) && (linhas.at(-1) + " " + p).length > max) linhas.push(p);
+    else linhas.push((linhas.pop() + " " + p).trim());
+  }
+  return linhas;
+}
+
 async function carregarCategorias() {
   let categorias = [];
   for (const id of state.empresasSelecionadasIds) {
     const r = await api("listar-categorias", { empresaId: id });
     categorias = categorias.concat(r.categorias.map(c => ({ ...c, _empresaId: id })));
   }
-  // ordem do plano de contas: 1001, 1002, 2001... (nomes sem número vão para o fim, em ordem alfabética)
-  categorias.sort((a, b) => a.nome.trim().localeCompare(b.nome.trim(), "pt-BR", { numeric: true }));
+  categorias.sort((a, b) => compararNomeCategoria(a.nome, b.nome));
   state.categorias = categorias;
 
   const selectCategoria = document.getElementById("selectCategoria");
@@ -1101,7 +1121,8 @@ function renderizarResumo() {
   const modoConsolidado = moedaDashboard === "CONSOLIDADO";
   const m = modoConsolidado ? "BRL" : moedaDashboard;
   const totais = modoConsolidado ? consolidado.totais : (totaisPorMoeda[m] || zero);
-  const categoriasMoeda = modoConsolidado ? consolidado.porCategoria : porCategoria.filter(c => c.moeda === m);
+  const categoriasMoeda = (modoConsolidado ? consolidado.porCategoria : porCategoria.filter(c => c.moeda === m))
+    .slice().sort((a, b) => compararNomeCategoria(nomeCategoria(a.categoria_id), nomeCategoria(b.categoria_id)));
   const contasMoeda = modoConsolidado ? consolidado.saldoPorConta : saldoPorConta.filter(c => c.moeda === m);
   const fmt = v => formatarMoeda(v, m);
 
@@ -1144,10 +1165,11 @@ function renderizarResumo() {
   // Barras agrupadas: totais por categoria
   destruirGrafico("categorias");
   const nomesCategorias = categoriasMoeda.map(c => `${multi ? empresaSelecionadaNome(c._empresaId) + " — " : ""}${nomeCategoria(c.categoria_id)}`);
+  const rotulosCategorias = categoriasMoeda.map(c => `${multi ? empresaSelecionadaNome(c._empresaId) + " — " : ""}${rotuloCurtoCategoria(nomeCategoria(c.categoria_id))}`);
   graficos.categorias = new Chart(document.getElementById("chartCategorias"), {
     type: "bar",
     data: {
-      labels: nomesCategorias,
+      labels: rotulosCategorias,
       datasets: [
         { label: "Receitas", data: categoriasMoeda.map(c => c.receita), backgroundColor: CORES.receita },
         { label: "Despesas", data: categoriasMoeda.map(c => c.despesa), backgroundColor: CORES.despesa },
@@ -1155,7 +1177,7 @@ function renderizarResumo() {
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}` } } },
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } }, tooltip: { callbacks: { title: itens => quebrarTexto(nomesCategorias[itens[0].dataIndex]), label: ctx => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}` } } },
       scales: { y: { beginAtZero: true } },
     },
   });
