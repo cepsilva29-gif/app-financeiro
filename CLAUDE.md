@@ -801,6 +801,12 @@ than accidentally relying on stale shared state).
   testing both). If filtering leaves zero valid ids, falls back to `[home.id]`. `clearToken()`
   (logout) also clears this key.
 
+**"Copiar categorias da matriz"** (2026-12-30, `#btnCopiarCategorias`): frontend-only, no new workflow.
+Visible only when a matriz token has exactly one filial selected. Reads both lists, then calls
+`criar-categoria` with an explicit `empresaId` for each (tipo, nome) the filial lacks, 4 at a time;
+a partial failure is resumed by clicking again. One-off copy: later renames in the matriz don't
+propagate. Verified in a browser against disposable empresas (copy, repeat, partial failure, filial token).
+
 Client-side joins: `state.categorias`/`state.contas` are loaded once on boot and looked up by id
 (`nomeCategoria()`/`nomeConta()`) to render names in the lançamentos table and resumo — the backend
 returns bare `categoria_id`/`conta_id` on every transação, by design (`listar-transacoes` doesn't

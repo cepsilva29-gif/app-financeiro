@@ -312,20 +312,24 @@
       <div class="bg-[#0F2C36] rounded-xl border border-[#1B3D48] p-4">
         <h2 class="font-semibold mb-3">Categorias</h2>
         <form id="formCategoria" class="flex gap-2 mb-4" data-form-empresa-unica>
-          <input name="nome" placeholder="Nome" required class="flex-1 border rounded-lg px-2 py-1.5 text-sm">
+          <input name="nome" placeholder="Nome" required class="flex-1 min-w-0 border rounded-lg px-2 py-1.5 text-sm">
           <select name="tipo" required class="border rounded-lg px-2 py-1.5 text-sm">
             <option value="receita">Receita</option>
             <option value="despesa">Despesa</option>
           </select>
           <button type="submit" class="bg-[#00B8A9] text-[#071C24] rounded-lg px-3 py-1.5 text-sm hover:bg-[#00A396]">+</button>
         </form>
+        <div id="blocoCopiarCategorias" class="hidden mb-4">
+          <button id="btnCopiarCategorias" type="button" class="w-full border border-[#00B8A9] text-[#00B8A9] rounded-lg px-3 py-2 text-sm font-medium hover:bg-[#173139] disabled:opacity-60">Copiar categorias da matriz</button>
+          <p id="statusCopiarCategorias" class="hidden mt-2 text-xs text-[#C9E0E1]"></p>
+        </div>
         <ul id="listaCategorias" class="space-y-1 text-sm"></ul>
       </div>
 
       <div class="bg-[#0F2C36] rounded-xl border border-[#1B3D48] p-4">
         <h2 class="font-semibold mb-3">Contas</h2>
-        <form id="formConta" class="flex gap-2 mb-4" data-form-empresa-unica>
-          <input name="nome" placeholder="Nome" required class="flex-1 border rounded-lg px-2 py-1.5 text-sm">
+        <form id="formConta" class="flex flex-wrap gap-2 mb-4" data-form-empresa-unica>
+          <input name="nome" placeholder="Nome" required class="basis-full min-w-0 border rounded-lg px-2 py-1.5 text-sm">
           <select name="tipo" required class="border rounded-lg px-2 py-1.5 text-sm">
             <option value="caixa">Caixa</option>
             <option value="banco">Banco</option>
@@ -335,7 +339,7 @@
             <option value="BRL">R$</option>
             <option value="USD">US$</option>
           </select>
-          <input name="saldo_inicial" type="number" step="0.01" placeholder="Saldo inicial" class="w-28 border rounded-lg px-2 py-1.5 text-sm">
+          <input name="saldo_inicial" type="number" step="0.01" placeholder="Saldo inicial" class="flex-1 min-w-0 border rounded-lg px-2 py-1.5 text-sm">
           <button type="submit" class="bg-[#00B8A9] text-[#071C24] rounded-lg px-3 py-1.5 text-sm hover:bg-[#00A396]">+</button>
         </form>
         <ul id="listaContas" class="space-y-1 text-sm"></ul>
@@ -533,6 +537,8 @@ function empresaSelecionadaNome(id) {
 
 async function recarregarTudo() {
   if (editandoId) sairEdicao(); // trocou de empresa no meio de uma edição: descarta
+  atualizarBotaoCopiar();
+  if (!document.getElementById("btnCopiarCategorias").disabled) document.getElementById("statusCopiarCategorias").classList.add("hidden");
   const multi = state.empresasSelecionadasIds.length > 1;
   document.getElementById("avisoMultiEmpresa").classList.toggle("hidden", !multi);
   document.getElementById("colEmpresaHeader").classList.toggle("hidden", !multi);
@@ -992,6 +998,50 @@ document.getElementById("formTransacao").addEventListener("submit", async (e) =>
     await carregarTransacoes(filtrosAtuais());
   } catch (e) {
     mostrarErro(e.message);
+  }
+});
+
+// Copia para a filial aberta as categorias da matriz que ela ainda não tem (nome + tipo).
+// Só aparece para quem entrou com o código da matriz e está vendo uma única filial: o código da
+// filial não tem permissão de ler a matriz.
+function atualizarBotaoCopiar() {
+  const [id, ...outras] = state.empresasSelecionadasIds;
+  document.getElementById("blocoCopiarCategorias").classList.toggle("hidden", outras.length > 0 || id === state.empresaHome.id);
+}
+document.getElementById("btnCopiarCategorias").addEventListener("click", async (e) => {
+  const botao = e.currentTarget;
+  const status = document.getElementById("statusCopiarCategorias");
+  const avisar = msg => { status.textContent = msg; status.classList.remove("hidden"); };
+  const filialId = state.empresaAtivaId; // fixo: a pessoa pode trocar de empresa durante a cópia
+  const nomeFilial = empresaSelecionadaNome(filialId);
+  const chave = c => c.tipo + "|" + c.nome.trim();
+  botao.disabled = true;
+  status.classList.add("hidden");
+  try {
+    const [matriz, filial] = await Promise.all([state.empresaHome.id, filialId].map(id => api("listar-categorias", { empresaId: id })));
+    const existentes = new Set(filial.categorias.map(chave));
+    const fila = matriz.categorias.filter(c => !existentes.has(chave(c))).sort((a, b) => compararNomeCategoria(a.nome, b.nome));
+    const total = fila.length;
+    if (total === 0) { avisar(`${nomeFilial} já tem todas as categorias da matriz.`); return; }
+    if (!confirm(`Copiar ${total} categoria(s) de ${state.empresaHome.nome} para ${nomeFilial}?`)) return;
+
+    let copiadas = 0, falhas = 0;
+    const copiar = async () => {
+      for (let c; (c = fila.shift());) {
+        try {
+          await api("criar-categoria", { method: "POST", body: { nome: c.nome, tipo: c.tipo, cor: c.cor }, empresaId: filialId });
+          copiadas++;
+        } catch { falhas++; }
+        avisar(`Copiando para ${nomeFilial}... ${copiadas + falhas} de ${total}`);
+      }
+    };
+    await Promise.all([copiar(), copiar(), copiar(), copiar()]); // 4 por vez, para não sobrecarregar o n8n
+    avisar(`${copiadas} categoria(s) copiada(s) para ${nomeFilial}.` + (falhas ? ` ${falhas} não foram: clique de novo para copiar só as que faltam.` : ""));
+    await carregarCategorias();
+  } catch (err) {
+    mostrarErro(err.message);
+  } finally {
+    botao.disabled = false;
   }
 });
 
