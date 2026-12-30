@@ -603,6 +603,8 @@ async function carregarCategorias() {
     const r = await api("listar-categorias", { empresaId: id });
     categorias = categorias.concat(r.categorias.map(c => ({ ...c, _empresaId: id })));
   }
+  // ordem do plano de contas: 1001, 1002, 2001... (nomes sem número vão para o fim, em ordem alfabética)
+  categorias.sort((a, b) => a.nome.trim().localeCompare(b.nome.trim(), "pt-BR", { numeric: true }));
   state.categorias = categorias;
 
   const selectCategoria = document.getElementById("selectCategoria");
