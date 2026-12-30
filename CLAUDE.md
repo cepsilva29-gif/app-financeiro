@@ -297,10 +297,9 @@ Only `previsto` vs `confirmado` status exists; `resumo-periodo` and account bala
   "Matriz/filial" below — resolved and validated, 400 if the named matriz doesn't exist, is
   inactive, or is itself a filial, *before* `Criar Empresa` runs, via the same
   resolve-then-normalize-to-one-node-name pattern used for the auth prefix's target check, here
-  named `Matriz Resolvida`). Generates the new empresa's `access_token` itself (`'fin_' +
-  randomBytes(16).toString('hex')`, with a `Math.random()` fallback in case `require('crypto')`
-  ever gets sandboxed in this Code node — confirmed `require('crypto')` works today, but the
-  fallback costs nothing to keep). Rejects a taken `slug` with 409, invalid input with 400.
+  named `Matriz Resolvida`). Generates the new empresa's `access_token` itself (`XXXX-XXXX-XXXX`, 12 chars from
+  a 32-symbol alphabet without O/0/I/1, via `crypto.randomBytes`, no `Math.random()` fallback on
+  purpose; same function in `12-cadastro-publico`; shortened 2026-12-30 at the user's request, 60 bits). Rejects a taken `slug` with 409, invalid input with 400.
   **Graph shape gotcha** (same class as `07-resumo-periodo`'s): categoria creation is a genuine
   multi-item fan-out (`Preparar Categorias` turns 1 item into N, `Criar Categorias` inserts once
   per item) and is deliberately left as a **dead-end branch** off `Criar Empresa` — nothing reads
@@ -930,7 +929,7 @@ JWT verification in every workflow instead of one header check), not a tweak of 
 How it works end to end:
 - `empresas.access_token` (`text not null unique`) is the **only** thing any workflow uses to
   resolve the empresa — see the "superseded" note under Tenant identification above. Generated as
-  `'fin_' + 16 random bytes in hex`; `11-onboarding` (Fase 5) generates a fresh one for every new
+  `XXXX-XXXX-XXXX` (12 chars, since 2026-12-30; older ones are `fin_` + 32 hex and stay valid; the backend matches exactly, the frontend's `normalizarCodigo()` fixes case and dashes before sending); `11-onboarding` (Fase 5) generates a fresh one for every new
   empresa automatically — there's still no rotation workflow for an *existing* empresa's token
   (see "known gaps" below).
 - The frontend sends it as the `X-Empresa-Token` header on every request (see "Frontend" above).
