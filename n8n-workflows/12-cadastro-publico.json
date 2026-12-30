@@ -22,7 +22,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $('Webhook').first().json.body || {};\nconst erros = [];\nconst slug = String(body.slug || '').trim().toLowerCase();\nif (!slug || !/^[a-z0-9-]+$/.test(slug)) erros.push('slug');\nconst nome = String(body.nome || '').trim();\nif (!nome) erros.push('nome');\nconst email = String(body.email || '').trim().toLowerCase();\nif (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) erros.push('email');\nfunction gerarToken() {\n  try {\n    const { randomBytes } = require('crypto');\n    return 'fin_' + randomBytes(16).toString('hex');\n  } catch (e) {\n    let s = '';\n    for (let i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16);\n    return 'fin_' + s;\n  }\n}\nconst tokenMatriz = body.token_matriz ? String(body.token_matriz).trim() : null;\nif (erros.length) return [{ json: { valido: false, erro: 'Campos invalidos ou ausentes: ' + erros.join(', ') } }];\nreturn [{ json: { valido: true, slug, nome, email, moeda: 'BRL', timezone: 'America/Sao_Paulo', access_token: gerarToken(), token_matriz: tokenMatriz } }];"
+        "jsCode": "const body = $('Webhook').first().json.body || {};\nconst erros = [];\n// campo isca do formulario: pessoas nao o veem, robos simples preenchem\nif (String(body.confirmacao_site || '').trim()) return [{ json: { valido: false, erro: 'Nao foi possivel concluir o cadastro. Recarregue a pagina e tente de novo.' } }];\nconst slug = String(body.slug || '').trim().toLowerCase();\nif (!slug || !/^[a-z0-9-]+$/.test(slug)) erros.push('slug');\nconst nome = String(body.nome || '').trim();\nif (!nome) erros.push('nome');\nconst email = String(body.email || '').trim().toLowerCase();\nif (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) erros.push('email');\nfunction gerarToken() {\n  try {\n    const { randomBytes } = require('crypto');\n    return 'fin_' + randomBytes(16).toString('hex');\n  } catch (e) {\n    let s = '';\n    for (let i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16);\n    return 'fin_' + s;\n  }\n}\nconst tokenMatriz = body.token_matriz ? String(body.token_matriz).trim() : null;\nif (erros.length) return [{ json: { valido: false, erro: 'Campos invalidos ou ausentes: ' + erros.join(', ') } }];\nreturn [{ json: { valido: true, slug, nome, email, moeda: 'BRL', timezone: 'America/Sao_Paulo', access_token: gerarToken(), token_matriz: tokenMatriz } }];"
       },
       "id": "55e54ed2-0b8d-40e2-ab77-5ca03bc40fc8",
       "name": "Validar Dados",
@@ -563,6 +563,102 @@
         400,
         -80
       ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "empresas",
+        "returnAll": false,
+        "limit": 10,
+        "filterType": "string",
+        "filterString": "=criado_em=gte.{{ new Date(Date.now() - 3600000).toISOString() }}"
+      },
+      "id": "3ba51212-423f-4115-a884-7667b225a5fb",
+      "name": "Buscar Cadastros da Ultima Hora",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        -330
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "aYsNFdB5mXwMqYVO",
+          "name": "Supabase - app_financeiro"
+        }
+      }
+    },
+    {
+      "id": "b2e24c4d-7d7a-465f-a952-6f0463074ed0",
+      "name": "Checar Limite",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1100,
+        -330
+      ],
+      "parameters": {
+        "jsCode": "// limite global de empresas novas por hora (o limit do no anterior tem que ser >= LIMITE)\nconst LIMITE = 10;\nconst recentes = $input.all().filter(i => i.json && i.json.id).length;\nreturn [{ json: { dentro: recentes < LIMITE } }];"
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.dentro }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5644cd7b-6f3d-4744-b96d-df3bfda83838",
+      "name": "Dentro do Limite?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -1000,
+        -330
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"sucesso\": false, \"mensagem\": \"Muitos cadastros no momento. Tente de novo em cerca de uma hora.\" } }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          },
+          "responseCode": 429
+        }
+      },
+      "id": "83dc7504-fb9a-430a-9f74-33bc9099ea5d",
+      "name": "Responder Limite",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -1000,
+        420
+      ]
     }
   ],
   "connections": {
@@ -592,7 +688,7 @@
       "main": [
         [
           {
-            "node": "Verificar Slug (Supabase)",
+            "node": "Buscar Cadastros da Ultima Hora",
             "type": "main",
             "index": 0
           }
@@ -780,6 +876,46 @@
         [
           {
             "node": "Responder Sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Cadastros da Ultima Hora": {
+      "main": [
+        [
+          {
+            "node": "Checar Limite",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checar Limite": {
+      "main": [
+        [
+          {
+            "node": "Dentro do Limite?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dentro do Limite?": {
+      "main": [
+        [
+          {
+            "node": "Verificar Slug (Supabase)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Limite",
             "type": "main",
             "index": 0
           }

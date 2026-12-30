@@ -119,8 +119,7 @@ owner. Keep new docs and UI copy in Portuguese too.
 - **Frontend deployed to production** (2026-09-15) — see "Deployment" below.
 - **Public self-service signup added** (2026-09-15) — a "cadastrar empresa" flow in the frontend
   itself, calling a new, deliberately unauthenticated `12-cadastro-publico` workflow. See "Public
-  self-service signup" below — in particular, this has **no abuse protection** (no captcha, no
-  rate limit) by explicit, informed user decision; don't assume that's an oversight to "fix".
+  self-service signup" below — in particular, it only has basic abuse protection (honeypot + hourly cap).
 - **Matriz/filial (parent/branch) support added** (2026-09-15) — one empresa can be a filial of
   another (`empresas.matriz_id`). A matriz's own token can act on behalf of any of its filiais by
   passing `empresa_id` in the request; every workflow's shared auth prefix verifies that
@@ -516,10 +515,11 @@ admin calling `11-onboarding` from a trusted context (`curl`, `X-Admin-Token` in
 reasonably see the token as a fallback if email fails; an anonymous public caller should not get a
 working credential handed back in the same HTTP response that has no rate limiting on it.
 
-- **No abuse protection exists today** — no captcha, no rate limiting, no disposable-email
-  blocking. Anyone can call `POST /webhook/financeiro/cadastro-publico` as many times as they want
-  and create unlimited empresas (each just needs a unique `slug`). Known, accepted gap — revisit
-  if it actually gets abused, not preemptively.
+- **Basic abuse protection** (2026-12-30, chosen by the user over Cloudflare Turnstile): (1) hidden
+  honeypot field `confirmacao_site` in the form, 400 if filled; (2) global cap of 10 new empresas per
+  hour (`Buscar Cadastros da Ultima Hora` → `Checar Limite` → 429), counting `11-onboarding` ones
+  too. Known limits: check-then-insert, so a simultaneous burst can slightly exceed the cap; an
+  attack can lock out real signups for up to an hour; no per-IP or disposable-email check.
 - Body: `{nome, slug, email, token_matriz?}`. Same validation rules as `11-onboarding` for each
   required field. Structurally the workflow is a near-duplicate of `11-onboarding`'s graph (same
   auth-less-but-still-validated shape, same parallel-branch categorias/conta-inicial pattern, same

@@ -56,6 +56,10 @@
       </div>
       <p class="text-sm text-[#7FA3AA] mb-4">Enviamos o link de acesso por email assim que criar.</p>
       <form id="formCadastroPublico" class="space-y-3">
+        <!-- Isca anti-robô: invisível para pessoas; se vier preenchida, o workflow recusa o cadastro -->
+        <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
+          <label>Deixe em branco <input name="confirmacao_site" type="text" tabindex="-1" autocomplete="off"></label>
+        </div>
         <div>
           <label class="block text-xs text-[#7FA3AA] mb-1">Nome da empresa</label>
           <input name="nome" type="text" required class="w-full border rounded-lg px-3 py-2 text-sm">
